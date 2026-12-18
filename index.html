@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Secret Santa</title>
+<meta name="theme-color" content="#123c2c">
+<style>
+  :root{
+    --bg1:#0f3326; --bg2:#1c5a40; --card:#fffaf2; --ink:#1d2a23; --muted:#6b7a71;
+    --red:#c3242f; --red-d:#9e1a24; --gold:#e3b24f; --green:#1f6b4a; --line:#eadfcd;
+    --ok:#1f7a4f; --warn:#b26b00; --err:#b3261e; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--bg1)}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:radial-gradient(1200px 600px at 50% -10%,#2a7a56 0%,transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg1));
+    background-attachment:fixed;
+    padding:24px 14px 60px;
+  }
+  .snow{position:fixed;inset:0;pointer-events:none;opacity:.55;
+    background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 140px 90px,#fff,transparent),
+      radial-gradient(1.5px 1.5px at 80px 160px,#fff,transparent),radial-gradient(2.5px 2.5px at 200px 40px,#fff,transparent),
+      radial-gradient(1.5px 1.5px at 260px 180px,#fff,transparent);
+    background-size:300px 220px;animation:snow 30s linear infinite}
+  @keyframes snow{to{background-position:0 660px}}
+  @media (prefers-reduced-motion:reduce){.snow{animation:none}}
+  main{position:relative;max-width:760px;margin:0 auto}
+  .brand{color:#fff;text-align:center;margin:4px 0 18px}
+  .brand h1{margin:0;font-size:30px;letter-spacing:.3px}
+  .brand p{margin:6px 0 0;opacity:.8;font-size:15px}
+  .card{background:var(--card);border-radius:var(--radius);padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25);margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:21px}
+  .card .sub{color:var(--muted);margin:0 0 16px;font-size:14px}
+  label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+  .hint{font-weight:400;color:var(--muted);font-size:13px}
+  input[type=text],input[type=password],input[type=tel],select,textarea{
+    width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(31,107,74,.18)}
+  textarea{min-height:150px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+  .pin{letter-spacing:10px;font-size:24px!important;text-align:center;font-weight:700;max-width:200px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn{appearance:none;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;
+    background:var(--red);color:#fff;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+  .btn:hover{background:var(--red-d)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.big{width:100%;justify-content:center;padding:15px;font-size:17px;margin-top:18px}
+  .btn.ghost{background:transparent;color:var(--green);border:1.5px solid var(--line)}
+  .btn.ghost:hover{background:#f3ecdf}
+  .btn.small{padding:6px 10px;font-size:13px;border-radius:8px}
+  .btn.gold{background:var(--gold);color:#3a2a00}
+  .btn.gold:hover{background:#d4a23f}
+  .msg{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+  .msg.err{background:#fde8e6;color:var(--err)}
+  .msg.warn{background:#fff3df;color:var(--warn)}
+  .msg.ok{background:#e4f4ea;color:var(--ok)}
+  .msg.info{background:#eef4f1;color:#2b4b3d}
+  .msg ul{margin:4px 0 0;padding-left:18px}
+  .tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #f1e9da;white-space:nowrap}
+  th{background:#f7f0e3;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:#5b5444;position:sticky;top:0}
+  tr:last-child td{border-bottom:0}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;letter-spacing:1px}
+  .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:#eee;color:#444}
+  .chip.m{background:#e2edfb;color:#1d4f91}
+  .chip.f{background:#fbe4ee;color:#9b2257}
+  .chip.done{background:#e4f4ea;color:var(--ok)}
+  .chip.wait{background:#f3efe6;color:#7a6f5b}
+  .chip.lock{background:#fde8e6;color:var(--err)}
+  .count{font-size:13px;color:var(--muted);margin-top:8px}
+  .link-box{display:flex;gap:8px;margin-top:6px}
+  .link-box input{font-size:13px!important;font-family:ui-monospace,Menlo,Consolas,monospace;background:#faf7f0}
+  .stats{display:flex;align-items:center;gap:12px;margin:6px 0 2px}
+  .bar{flex:1;height:10px;background:#efe6d5;border-radius:99px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#39a06f)}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  .toggle{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin:0;cursor:pointer;user-select:none}
+  .toggle input{width:18px;height:18px;accent-color:var(--red)}
+  .hidden-pair{filter:blur(6px);user-select:none}
+  .reveal{text-align:center;padding:30px 20px}
+  .reveal .gift{font-size:60px;line-height:1;animation:pop .6s ease}
+  @keyframes pop{0%{transform:scale(.2) rotate(-20deg);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+  .reveal .lead{color:var(--muted);margin:14px 0 4px}
+  .reveal .name{font-size:32px;font-weight:800;margin:6px 0 10px;word-break:break-word;color:var(--red-d)}
+  .reveal .once{margin-top:18px;font-size:13px;color:var(--warn);background:#fff3df;border-radius:10px;padding:10px}
+  .center{text-align:center}
+  .muted{color:var(--muted)}
+  .demo{background:var(--gold);color:#3a2a00;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:14px;font-weight:600}
+  .footer{color:#fff;opacity:.7;text-align:center;font-size:13px;margin-top:10px}
+  .footer a{color:#fff}
+  .spinner{width:28px;height:28px;border:3px solid #e8dcc6;border-top-color:var(--red);border-radius:50%;animation:spin .8s linear infinite;margin:20px auto}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#1d2a23;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;z-index:10;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  input[type=file]{display:none}
+  @media (max-width:520px){.card{padding:18px}.brand h1{font-size:26px}.reveal .name{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="snow" aria-hidden="true"></div>
+<main>
+  <div class="brand"><h1>🎅 Secret Santa</h1><p>Gift exchange, drawn fairly</p></div>
+  <div id="app"><div class="card"><div class="spinner"></div></div></div>
+  <div class="footer" id="footer"></div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   CONFIG - paste your Supabase details here (see README).
+   Leave both empty to run in DEMO MODE (data stays in this browser only).
+   ===================================================================== */
+const SUPABASE_URL = "https://dlwbzvnaysbetexmropl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_WQomXq0uMQjvCAxF-gdbzA_95v9e0v9";   // public key - safe to share
+
+/* ===================================================================== */
+const DEMO = !SUPABASE_URL || !SUPABASE_KEY;
+const MAX_ATTEMPTS = 10;
+const MIN_PEOPLE = 3;
+
+/* ---------- small utilities ---------- */
+const memLocal = {}, memSess = {};
+const local = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return k in memLocal ? memLocal[k] : null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){ memLocal[k]=v; } }
+};
+const sess = {
+  get(k){ try{ return sessionStorage.getItem(k); }catch(e){ return k in memSess ? memSess[k] : null; } },
+  set(k,v){ try{ sessionStorage.setItem(k,v); }catch(e){ memSess[k]=v; } },
+  del(k){ try{ sessionStorage.removeItem(k); }catch(e){} delete memSess[k]; }
+};
+
+function h(tag, props, ...kids){
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(props||{})){
+    if (v==null || v===false) continue;
+    if (k==='class') el.className = v;
+    else if (k==='text') el.textContent = v;
+    else if (k==='value') el.value = v;
+    else if (k==='checked' || k==='disabled') el[k] = !!v;
+    else if (k.startsWith('on') && typeof v==='function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    else el.setAttribute(k, v===true ? '' : String(v));
+  }
+  for (const kid of kids.flat()){
+    if (kid==null || kid===false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const $app = () => document.getElementById('app');
+function mount(...nodes){ const a=$app(); a.replaceChildren(...nodes); window.scrollTo({top:0}); }
+
+function toast(text){
+  const t=document.getElementById('toast'); t.textContent=text; t.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1800);
+}
+async function copyText(text, label){
+  let ok=false;
+  try{ await navigator.clipboard.writeText(text); ok=true; }catch(e){
+    const ta=h('textarea',{style:'position:fixed;opacity:0;left:-9999px'}); ta.value=text;
+    document.body.append(ta); ta.select();
+    try{ ok=document.execCommand('copy'); }catch(_){}
+    ta.remove();
+  }
+  toast(ok ? (label||'Copied') + ' ✓' : 'Copy failed - please copy manually');
+}
+
+function randInt(n){
+  const a=new Uint32Array(1), lim=Math.floor(0x100000000/n)*n; let x;
+  do{ crypto.getRandomValues(a); x=a[0]; }while(x>=lim);
+  return x%n;
+}
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=randInt(i+1); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+function uid(){
+  if (crypto.randomUUID) { try{ return crypto.randomUUID(); }catch(e){} }
+  const b=new Uint8Array(16); crypto.getRandomValues(b); b[6]=(b[6]&15)|64; b[8]=(b[8]&63)|128;
+  const x=[...b].map(v=>v.toString(16).padStart(2,'0')).join('');
+  return `${x.slice(0,8)}-${x.slice(8,12)}-${x.slice(12,16)}-${x.slice(16,20)}-${x.slice(20)}`;
+}
+function fmtDate(s){ if(!s) return ''; const d=new Date(s); return isNaN(d) ? '' : d.toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function pageUrl(){ return location.href.split('#')[0].split('?')[0]; }
+function drawLink(id){ return `${pageUrl()}?a=${encodeURIComponent(id)}`; }
+function adminLink(id){ return `${pageUrl()}?a=${encodeURIComponent(id)}&admin`; }
+
+function normGender(g){
+  const s=String(g||'').trim(); const l=s.toLowerCase();
+  if (['m','male','man','boy','lelaki','l','男'].includes(l)) return 'Male';
+  if (['f','female','woman','girl','perempuan','p','女'].includes(l)) return 'Female';
+  return s ? s.charAt(0).toUpperCase()+s.slice(1) : '';
+}
+function genderChip(g){
+  const cls = g==='Male' ? 'chip m' : g==='Female' ? 'chip f' : 'chip';
+  const icon = g==='Male' ? '♂ ' : g==='Female' ? '♀ ' : '';
+  return h('span',{class:cls}, g ? icon+g : '-');
+}
+
+/* Parse "Full Name, Gender" lines (CSV, or tab-separated pasted from Excel) */
+function parsePeople(text){
+  const people=[], errors=[], warnings=[], seen=new Set();
+  const lines = String(text||'').replace(/^\uFEFF/,'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  lines.forEach((line, i)=>{
+    let cols = (line.includes('\t') ? line.split('\t') : line.split(/[,;]/))
+      .map(c=>c.trim().replace(/^"(.*)"$/,'$1').trim());
+    while (cols.length>1 && !cols[cols.length-1]) cols.pop();
+    if (i===0 && /name|nama/i.test(cols[0]) && (cols.length<2 || /gender|sex|jantina/i.test(cols[1]))) return; // header
+    let name, gender;
+    if (cols.length>2){ gender=cols[cols.length-1]; name=cols.slice(0,-1).join(', '); }
+    else { name=cols[0]; gender=cols[1]||''; }
+    name = name.replace(/\s+/g,' ').trim();
+    gender = normGender(gender);
+    if (!name) return;
+    const key=name.toLowerCase();
+    if (seen.has(key)){ errors.push(`Duplicate name: "${name}" (each name must be unique)`); return; }
+    seen.add(key);
+    if (!gender) warnings.push(`No gender for "${name}"`);
+    if (name.length>80) errors.push(`Name too long: "${name.slice(0,30)}..."`);
+    people.push({name, gender});
+  });
+  if (people.length && people.length<MIN_PEOPLE) errors.push(`Need at least ${MIN_PEOPLE} people (you have ${people.length}).`);
+  return {people, errors, warnings};
+}
+
+/* ---------- data layer: DEMO (this browser) ---------- */
+const demoApi = {
+  _load(){ try{ return JSON.parse(local.get('ss_demo_v1')||'{}')||{}; }catch(e){ return {}; } },
+  _save(d){ local.set('ss_demo_v1', JSON.stringify(d)); },
+  _get(d,id){ const a=d[id]; if(!a) throw new Error('NOT_FOUND'); return a; },
+  async createActivity(name, pw, people){
+    const d=this._load(), id=uid();
+    const parts = people.map((p,i)=>({id:uid(), name:p.name, gender:p.gender||'', pin:String(randInt(10000)).padStart(4,'0'),
+      drawn_at:null, failed_attempts:0, order:i}));
+    const ids = shuffle(parts.map(p=>p.id));
+    ids.forEach((pid,i)=>{ parts.find(p=>p.id===pid).assigned_to = ids[(i+1)%ids.length]; });
+    d[id] = {name, pw, created_at:new Date().toISOString(), participants:parts};
+    this._save(d); return id;
+  },
+  async getActivity(id){
+    const a=this._get(this._load(), id);
+    return {name:a.name, participants:a.participants.map(p=>({id:p.id,name:p.name}))
+      .sort((x,y)=>x.name.toLowerCase().localeCompare(y.name.toLowerCase()))};
+  },
+  async draw(aid, pid, pin){
+    const d=this._load(), a=this._get(d, aid), p=a.participants.find(x=>x.id===pid);
+    if (!p) throw new Error('NOT_FOUND');
+    if (p.failed_attempts>=MAX_ATTEMPTS) return {status:'locked'};
+    if (p.pin!==pin){
+      p.failed_attempts++; this._save(d);
+      return p.failed_attempts>=MAX_ATTEMPTS ? {status:'locked'} : {status:'wrong_pin', remaining:MAX_ATTEMPTS-p.failed_attempts};
+    }
+    if (p.drawn_at) return {status:'already_drawn', drawn_at:p.drawn_at};
+    p.drawn_at=new Date().toISOString(); p.failed_attempts=0; this._save(d);
+    const t=a.participants.find(x=>x.id===p.assigned_to);
+    return {status:'ok', name:t.name, gender:t.gender};
+  },
+  async adminView(aid, pw){
+    const a=this._get(this._load(), aid);
+    if (a.pw!==pw) throw new Error('WRONG_PASSWORD');
+    return {name:a.name, created_at:a.created_at, participants:[...a.participants].sort((x,y)=>x.order-y.order).map(p=>{
+      const t=a.participants.find(x=>x.id===p.assigned_to)||{};
+      return {id:p.id, name:p.name, gender:p.gender, pin:p.pin, drawn_at:p.drawn_at, failed_attempts:p.failed_attempts,
+        recipient_name:t.name, recipient_gender:t.gender};
+    })};
+  },
+  async adminReset(aid, pw, pid){
+    const d=this._load(), a=this._get(d, aid);
+    if (a.pw!==pw) throw new Error('WRONG_PASSWORD');
+    const p=a.participants.find(x=>x.id===pid); if(p){ p.drawn_at=null; p.failed_attempts=0; this._save(d); }
+  }
+};
+
+/* ---------- data layer: Supabase (shared, for real use) ---------- */
+let _sb;
+function loadScript(src){
+  return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('NETWORK')); document.head.append(s); });
+}
+async function sbClient(){
+  if (_sb) return _sb;
+  await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js');
+  _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:false, autoRefreshToken:false}});
+  return _sb;
+}
+async function rpc(fn, args){
+  const c = await sbClient();
+  const {data, error} = await c.rpc(fn, args);
+  if (error) throw new Error(error.message || 'SERVER_ERROR');
+  return data;
+}
+const sbApi = {
+  createActivity:(name,pw,people)=>rpc('ss_create_activity',{p_name:name, p_admin_password:pw, p_participants:people}),
+  getActivity:(id)=>rpc('ss_get_activity',{p_activity:id}),
+  draw:(aid,pid,pin)=>rpc('ss_draw',{p_activity:aid, p_participant:pid, p_pin:pin}),
+  adminView:(aid,pw)=>rpc('ss_admin_view',{p_activity:aid, p_admin_password:pw}),
+  adminReset:(aid,pw,pid)=>rpc('ss_admin_reset',{p_activity:aid, p_admin_password:pw, p_participant:pid}),
+};
+const api = DEMO ? demoApi : sbApi;
+
+function friendly(err){
+  const m = String(err && err.message || err || '');
+  if (/NOT_FOUND|invalid input syntax for type uuid/i.test(m)) return 'This activity was not found. Please check the link.';
+  if (/WRONG_PASSWORD/.test(m)) return 'Wrong organiser password.';
+  if (/DUPLICATE_NAME/.test(m)) return 'Each name must be unique.';
+  if (/NEED_AT_LEAST/.test(m)) return `Need at least ${MIN_PEOPLE} people.`;
+  if (/PASSWORD_TOO_SHORT/.test(m)) return 'Organiser password must be at least 4 characters.';
+  if (/NAME_REQUIRED/.test(m)) return 'Please enter an activity name.';
+  if (/NETWORK|Failed to fetch|NetworkError/i.test(m)) return 'Network problem - please check your connection and try again.';
+  if (/function .* does not exist|Could not find the function/i.test(m)) return 'Database not set up yet - run supabase-setup.sql in Supabase.';
+  return 'Something went wrong: ' + m;
+}
+
+function demoBanner(){
+  return DEMO ? h('div',{class:'demo'},'Demo mode - data is saved only in this browser. Add your Supabase details to share with others.') : null;
+}
+
+/* =====================================================================
+   VIEW 1: Create activity
+   ===================================================================== */
+function renderCreate(){
+  const nameIn = h('input',{type:'text', placeholder:'e.g. AEVOCO Christmas 2026', maxlength:80});
+  const pwIn = h('input',{type:'password', placeholder:'At least 4 characters', autocomplete:'new-password'});
+  const listIn = h('textarea',{placeholder:'Full Name, Gender\nTan Wei Ming, Male\nNur Aisyah binti Ahmad, Female\nRajesh Kumar, M\nLim Mei Ling, F'});
+  const fileIn = h('input',{type:'file', accept:'.csv,.txt,text/csv,text/plain'});
+  const preview = h('div');
+  const errBox = h('div');
+  const createBtn = h('button',{class:'btn big', disabled:true}, '🎄 Create activity & generate PINs');
+
+  function update(){
+    const {people, errors, warnings} = parsePeople(listIn.value);
+    const kids=[];
+    if (people.length){
+      kids.push(h('div',{class:'count'}, `${people.length} participant${people.length>1?'s':''} found`));
+      kids.push(h('div',{class:'tbl-wrap', style:'max-height:260px'},
+        h('table',{}, h('thead',{}, h('tr',{}, h('th',{},'#'), h('th',{},'Full name'), h('th',{},'Gender'))),
+          h('tbody',{}, people.map((p,i)=>h('tr',{}, h('td',{class:'muted'},i+1), h('td',{},p.name), h('td',{},genderChip(p.gender))))))));
+    }
+    if (errors.length) kids.push(h('div',{class:'msg err'}, h('strong',{},'Please fix:'), h('ul',{}, errors.slice(0,8).map(e=>h('li',{},e)))));
+    if (warnings.length) kids.push(h('div',{class:'msg warn'}, h('ul',{}, warnings.slice(0,5).map(e=>h('li',{},e)), warnings.length>5?h('li',{},`...and ${warnings.length-5} more`):null)));
+    preview.replaceChildren(...kids);
+    createBtn.disabled = !(people.length>=MIN_PEOPLE && !errors.length && nameIn.value.trim() && pwIn.value.length>=4);
+    return {people, errors};
+  }
+  [nameIn, pwIn, listIn].forEach(el=>el.addEventListener('input', update));
+
+  fileIn.addEventListener('change', async ()=>{
+    const f=fileIn.files && fileIn.files[0]; if(!f) return;
+    if (/\.xlsx?$/i.test(f.name)){ errBox.replaceChildren(h('div',{class:'msg err'},'Please save the Excel file as CSV first (File > Save As > CSV UTF-8), or copy the 2 columns and paste them in the box.')); return; }
+    listIn.value = (await f.text()); fileIn.value=''; errBox.replaceChildren(); update();
+  });
+
+  function downloadSample(){
+    const csv='\uFEFFFull Name,Gender\nTan Wei Ming,Male\nNur Aisyah binti Ahmad,Female\nRajesh Kumar,Male\nLim Mei Ling,Female\n';
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const a=h('a',{href:url, download:'secret-santa-template.csv'}); document.body.append(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
+  createBtn.addEventListener('click', async ()=>{
+    const {people, errors} = update();
+    if (errors.length || people.length<MIN_PEOPLE) return;
+    createBtn.disabled=true; createBtn.textContent='Creating...'; errBox.replaceChildren();
+    try{
+      const id = await api.createActivity(nameIn.value.trim(), pwIn.value, people);
+      sess.set('ss_pw_'+id, pwIn.value);
+      history.replaceState(null,'', `?a=${encodeURIComponent(id)}&admin`);
+      renderAdmin(id, true);
+    }catch(e){
+      errBox.replaceChildren(h('div',{class:'msg err'}, friendly(e)));
+      createBtn.disabled=false; createBtn.textContent='🎄 Create activity & generate PINs';
+    }
+  });
+
+  mount(h('div',{class:'card'},
+    demoBanner(),
+    h('h2',{},'Create a gift exchange'),
+    h('p',{class:'sub'},'Add everyone, and each person gets a random 4-digit PIN. The pairing is decided now: nobody draws themselves and nobody is drawn twice.'),
+    h('label',{},'Activity name'), nameIn,
+    h('label',{},'Organiser password ', h('span',{class:'hint'},'(to view the full list later - keep it safe)')), pwIn,
+    h('label',{},'Participants ', h('span',{class:'hint'},'(one per line: Full Name, Gender - or paste 2 columns from Excel)')), listIn,
+    h('div',{class:'row', style:'margin-top:8px'},
+      h('button',{class:'btn ghost small', onclick:()=>fileIn.click()},'📄 Upload CSV'),
+      h('button',{class:'btn ghost small', onclick:downloadSample},'⬇ Sample CSV'), fileIn),
+    preview, errBox, createBtn
+  ));
+}
+
+/* =====================================================================
+   VIEW 2: Participant draw
+   ===================================================================== */
+async function renderDraw(aid){
+  mount(h('div',{class:'card'}, h('div',{class:'spinner'})));
+  let act;
+  try{ act = await api.getActivity(aid); }
+  catch(e){ return mount(h('div',{class:'card'}, h('h2',{},'Oops'), h('div',{class:'msg err'}, friendly(e)))); }
+  document.title = `${act.name} - Secret Santa`;
+  setFooter(h('a',{href:adminLink(aid)},'Organiser login'));
+
+  const sel = h('select',{}, h('option',{value:''},'- Select your name -'),
+    act.participants.map(p=>h('option',{value:p.id}, p.name)));
+  const pinIn = h('input',{type:'tel', class:'pin', inputmode:'numeric', maxlength:4, placeholder:'••••', autocomplete:'off'});
+  const msg = h('div');
+  const btn = h('button',{class:'btn big'},'🎁 Draw my Secret Santa');
+  pinIn.addEventListener('input', ()=>{ pinIn.value = pinIn.value.replace(/\D/g,'').slice(0,4); });
+  pinIn.addEventListener('keydown', e=>{ if(e.key==='Enter') btn.click(); });
+
+  btn.addEventListener('click', async ()=>{
+    msg.replaceChildren();
+    if (!sel.value) return msg.replaceChildren(h('div',{class:'msg err'},'Please select your name.'));
+    if (!/^\d{4}$/.test(pinIn.value)) return msg.replaceChildren(h('div',{class:'msg err'},'Please key in your 4-digit PIN.'));
+    btn.disabled=true; btn.textContent='Drawing...';
+    const me = act.participants.find(p=>p.id===sel.value);
+    try{
+      const r = await api.draw(aid, sel.value, pinIn.value);
+      if (r.status==='ok') return showResult(me.name, r);
+      if (r.status==='already_drawn') return showAlready(me.name, r);
+      if (r.status==='wrong_pin') msg.replaceChildren(h('div',{class:'msg err'}, `Wrong PIN. ${r.remaining} attempt${r.remaining===1?'':'s'} left.`));
+      else if (r.status==='locked') msg.replaceChildren(h('div',{class:'msg err'},'Too many wrong PINs. This name is locked - please contact the organiser.'));
+      else msg.replaceChildren(h('div',{class:'msg err'},'Unexpected response. Please try again.'));
+    }catch(e){ msg.replaceChildren(h('div',{class:'msg err'}, friendly(e))); }
+    btn.disabled=false; btn.textContent='🎁 Draw my Secret Santa';
+  });
+
+  function showResult(myName, r){
+    mount(h('div',{class:'card reveal'},
+      h('div',{class:'gift'},'🎁'),
+      h('p',{class:'lead'}, `Hi ${myName}, you are the Secret Santa for:`),
+      h('div',{class:'name'}, r.name),
+      genderChip(r.gender),
+      h('div',{style:'margin-top:18px'},
+        h('button',{class:'btn gold', onclick:()=>copyText(r.name,'Name copied')},'📋 Copy name')),
+      h('div',{class:'once'},'⚠️ This is shown only ONCE. Copy the name or take a screenshot before leaving this page.'),
+      h('div',{style:'margin-top:16px'},
+        h('button',{class:'btn ghost', onclick:()=>{ if(confirm('Leave this page? You will not be able to see the name again.')) renderDraw(aid); }},'Done'))
+    ));
+  }
+  function showAlready(myName, r){
+    mount(h('div',{class:'card reveal'},
+      h('div',{class:'gift'},'🔒'),
+      h('h2',{}, 'You have drawn before'),
+      h('p',{class:'lead'}, `${myName}, your draw was already revealed${r.drawn_at ? ' on '+fmtDate(r.drawn_at) : ''}. For secrecy, it can only be viewed once.`),
+      h('p',{class:'muted', style:'font-size:14px'},'Lost it? Ask the organiser to allow you to view it again.'),
+      h('div',{style:'margin-top:16px'}, h('button',{class:'btn ghost', onclick:()=>renderDraw(aid)},'Back'))
+    ));
+  }
+
+  mount(h('div',{class:'card'},
+    demoBanner(),
+    h('h2',{}, act.name),
+    h('p',{class:'sub'},'Select your name, key in your PIN, and find out who you are buying a gift for.'),
+    h('label',{},'Your name'), sel,
+    h('label',{},'Your 4-digit PIN'), pinIn,
+    msg, btn
+  ));
+}
+
+/* =====================================================================
+   VIEW 3: Organiser (full list)
+   ===================================================================== */
+async function renderAdmin(aid, justCreated){
+  const pw = sess.get('ss_pw_'+aid);
+  if (!pw) return renderAdminLogin(aid);
+  mount(h('div',{class:'card'}, h('div',{class:'spinner'})));
+  let data;
+  try{ data = await api.adminView(aid, pw); }
+  catch(e){
+    if (/WRONG_PASSWORD/.test(e.message)) { sess.del('ss_pw_'+aid); return renderAdminLogin(aid, 'Wrong organiser password.'); }
+    return mount(h('div',{class:'card'}, h('h2',{},'Oops'), h('div',{class:'msg err'}, friendly(e))));
+  }
+  document.title = `${data.name} - Organiser`;
+  setFooter(h('a',{href:drawLink(aid)},'Open participant page'));
+
+  const ps = data.participants;
+  const drawn = ps.filter(p=>p.drawn_at).length;
+  let showPairs = false;
+  const tbody = h('tbody');
+
+  function inviteText(p){
+    return `🎅 ${data.name} - Secret Santa\nHi ${p.name}, your PIN is ${p.pin}\nDraw here: ${drawLink(aid)}`;
+  }
+  function renderRows(){
+    tbody.replaceChildren(...ps.map((p,i)=>{
+      const locked = p.failed_attempts>=MAX_ATTEMPTS;
+      const status = locked ? h('span',{class:'chip lock'},'Locked')
+        : p.drawn_at ? h('span',{class:'chip done', title:fmtDate(p.drawn_at)},'✓ Drawn')
+        : h('span',{class:'chip wait'},'Not yet');
+      const pair = h('span',{class: showPairs ? '' : 'hidden-pair'}, `→ ${p.recipient_name||'?'}`,
+        p.recipient_gender ? h('span',{class:'muted'},` (${p.recipient_gender})`) : null);
+      return h('tr',{},
+        h('td',{class:'muted'}, i+1),
+        h('td',{}, p.name),
+        h('td',{}, genderChip(p.gender)),
+        h('td',{class:'mono'}, p.pin),
+        h('td',{}, status),
+        h('td',{}, pair),
+        h('td',{}, h('div',{class:'row', style:'flex-wrap:nowrap;gap:6px'},
+          h('button',{class:'btn ghost small', title:'Copy invite message with PIN', onclick:()=>copyText(inviteText(p),'Invite copied')},'📋 Invite'),
+          (p.drawn_at || p.failed_attempts>0) ? h('button',{class:'btn ghost small', title:'Allow this person to view their result again / unlock', onclick:async()=>{
+            if (!confirm(`Reset ${p.name}? They will be able to view their (same) result again.`)) return;
+            try{ await api.adminReset(aid, pw, p.id); toast('Reset done'); renderAdmin(aid); }catch(e){ alert(friendly(e)); }
+          }},'↺ Reset') : null))
+      );
+    }));
+  }
+  renderRows();
+
+  const toggle = h('input',{type:'checkbox'});
+  toggle.addEventListener('change', ()=>{ showPairs = toggle.checked; renderRows(); });
+
+  function copyAllPins(){
+    const txt = `🎅 ${data.name} - Secret Santa\nDraw here: ${drawLink(aid)}\n\n` + ps.map(p=>`${p.name}: ${p.pin}`).join('\n');
+    copyText(txt,'PIN list copied');
+  }
+  function downloadCsv(){
+    const esc = v => { const s=String(v==null?'':v); return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; };
+    const rows = [['No','Full Name','Gender','PIN','Status','Drawn At','Gives Gift To','Recipient Gender']]
+      .concat(ps.map((p,i)=>[i+1,p.name,p.gender,p.pin, p.failed_attempts>=MAX_ATTEMPTS?'Locked':p.drawn_at?'Drawn':'Not yet', p.drawn_at?fmtDate(p.drawn_at):'', p.recipient_name, p.recipient_gender]));
+    const csv = '\uFEFF' + rows.map(r=>r.map(esc).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const a = h('a',{href:url, download:`${data.name.replace(/[^\w\- ]+/g,'').trim()||'secret-santa'}.csv`});
+    document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function linkBox(label, url, note){
+    return [h('label',{}, label, note ? h('span',{class:'hint'},' '+note) : null),
+      h('div',{class:'link-box'}, h('input',{type:'text', value:url, readonly:true, onfocus:e=>e.target.select()}),
+        h('button',{class:'btn small', onclick:()=>copyText(url,'Link copied')},'Copy'))];
+  }
+
+  mount(
+    justCreated ? h('div',{class:'card'},
+      h('div',{class:'msg ok', style:'margin-top:0'}, h('strong',{},'🎉 Activity created! '),'Send each person the participant link and their PIN (use "📋 Invite" or "Copy all PINs").'),
+      h('div',{class:'msg warn'}, h('strong',{},'Bookmark the organiser link below. '),'You need it plus your password to come back to this list.')
+    ) : null,
+    h('div',{class:'card'},
+      demoBanner(),
+      h('div',{class:'row', style:'justify-content:space-between'},
+        h('h2',{}, data.name),
+        h('button',{class:'btn ghost small', onclick:()=>{ sess.del('ss_pw_'+aid); renderAdminLogin(aid); }},'Log out')),
+      h('p',{class:'sub'}, `Organiser view · created ${fmtDate(data.created_at)}`),
+      linkBox('Participant link', drawLink(aid), '(share with everyone)'),
+      linkBox('Organiser link', adminLink(aid), '(keep private)'),
+      h('label',{}, 'Progress'),
+      h('div',{class:'stats'}, h('div',{class:'bar'}, h('i',{style:`width:${ps.length?Math.round(drawn/ps.length*100):0}%`})),
+        h('strong',{}, `${drawn} / ${ps.length} drawn`)),
+      h('div',{class:'toolbar'},
+        h('label',{class:'toggle'}, toggle, 'Show who gifts whom'),
+        h('span',{style:'flex:1'}),
+        h('button',{class:'btn ghost small', onclick:copyAllPins},'📋 Copy all PINs'),
+        h('button',{class:'btn ghost small', onclick:downloadCsv},'⬇ CSV'),
+        h('button',{class:'btn ghost small', onclick:()=>renderAdmin(aid)},'⟳ Refresh')),
+      h('div',{class:'tbl-wrap'},
+        h('table',{}, h('thead',{}, h('tr',{}, ['#','Name','Gender','PIN','Status','Gives gift to',''].map(t=>h('th',{},t)))), tbody)),
+      h('p',{class:'count'},'Pairings are hidden by default in case you are also playing. "Reset" lets someone view their same result again (e.g. lost it) or unlocks them after 10 wrong PINs.')
+    )
+  );
+}
+
+function renderAdminLogin(aid, error){
+  setFooter(h('a',{href:drawLink(aid)},'Participant page'));
+  const pwIn = h('input',{type:'password', placeholder:'Organiser password', autocomplete:'current-password'});
+  const msg = h('div', {}, error ? h('div',{class:'msg err'}, error) : null);
+  const btn = h('button',{class:'btn big'},'View full list');
+  const go = async ()=>{
+    if (!pwIn.value) return;
+    btn.disabled=true; btn.textContent='Checking...';
+    try{ await api.adminView(aid, pwIn.value); sess.set('ss_pw_'+aid, pwIn.value); renderAdmin(aid); }
+    catch(e){ msg.replaceChildren(h('div',{class:'msg err'}, friendly(e))); btn.disabled=false; btn.textContent='View full list'; }
+  };
+  btn.addEventListener('click', go);
+  pwIn.addEventListener('keydown', e=>{ if(e.key==='Enter') go(); });
+  mount(h('div',{class:'card'}, demoBanner(), h('h2',{},'Organiser login'),
+    h('p',{class:'sub'},'Enter the password you set when creating this activity.'), pwIn, msg, btn));
+  setTimeout(()=>pwIn.focus(), 50);
+}
+
+function setFooter(...nodes){
+  const f=document.getElementById('footer');
+  f.replaceChildren(...nodes, ' · ', h('a',{href:pageUrl()},'New activity'));
+}
+
+/* ---------- router ---------- */
+(function start(){
+  const q = new URLSearchParams(location.search);
+  const aid = q.get('a');
+  if (!aid) { document.getElementById('footer').replaceChildren(); return renderCreate(); }
+  if (q.has('admin')) return renderAdmin(aid);
+  return renderDraw(aid);
+})();
+</script>
+</body>
+</html>
